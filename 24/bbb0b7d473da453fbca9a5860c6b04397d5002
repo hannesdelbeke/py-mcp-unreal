@@ -1,0 +1,19 @@
+Content/Python/unreal_py_mcp.py
+  s_de5460aed222d8::t_7a156bbdae5867 1143-1150,1330,1338,1342
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "24bbb0b7d473da453fbca9a5860c6b04397d5002",
+  "prompts": {},
+  "sessions": {
+    "s_de5460aed222d8": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "daaac0bc-13e2-49ae-a31d-a7444e9cf741",
+        "model": "unknown"
+      },
+      "human_author": "Hannes Delbeke <3758308+hannesdelbeke@users.noreply.github.com>"
+    }
+  }
+}
