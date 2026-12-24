@@ -48,6 +48,14 @@ That imports `unreal_py_mcp.py` (primary implementation), which starts a server 
 - `POST /mcp/messages`
   - Execute a tool with payload: `{"tool": "...", "arguments": {...}}`
 
+## Security
+
+The server runs any Python it receives, so it only listens on `127.0.0.1`. It answers `403 Forbidden` to requests that:
+- have an `Origin` header, so websites you visit can't run code in your editor
+- have a `Host` other than `127.0.0.1` or `localhost`
+
+There is no login: any program on your computer can still use the server.
+
 ## Tools
 
 - `unreal_py_mcp/get_logs`

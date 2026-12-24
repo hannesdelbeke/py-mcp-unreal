@@ -1147,8 +1147,23 @@ class MCPHandler(http.server.BaseHTTPRequestHandler):
     def log_message(self, format, *args):
         pass
 
+    def _reject_browser_request(self):
+        """Refuse requests a website could send, since this server runs any Python it receives.
+
+        Browsers add an Origin header to cross-site POSTs, MCP clients and curl don't.
+        The Host check stops DNS rebinding, where a site points its own domain at 127.0.0.1.
+        """
+        host = (self.headers.get("Host") or "").strip().lower()
+        hostname = host.rsplit(":", 1)[0] if ":" in host else host
+        if self.headers.get("Origin") is None and hostname in ("127.0.0.1", "localhost"):
+            return False
+        self._send_error_json(403, "Forbidden", "Requests from web pages or non-local hosts are not allowed")
+        return True
+
     def do_GET(self):
         """Route discovery/health/task requests and serve SSE streams for live task events."""
+        if self._reject_browser_request():
+            return
         parsed = urllib.parse.urlsplit(self.path)
         path = parsed.path
         query = urllib.parse.parse_qs(parsed.query or "")
@@ -1208,6 +1223,8 @@ class MCPHandler(http.server.BaseHTTPRequestHandler):
 
     def do_POST(self):
         """Execute tool calls and return result payloads."""
+        if self._reject_browser_request():
+            return
         parsed = urllib.parse.urlsplit(self.path)
         path = parsed.path
         if path == '/mcp/messages':
@@ -1334,7 +1351,7 @@ def start_mcp_server():
         ThreadingHTTPServer.daemon_threads = True
         ThreadingHTTPServer.allow_reuse_address = True
 
-        # We bind to 0.0.0.0 to listen on all interfaces
+        # Local connections only. Never bind to 0.0.0.0, this server runs any Python it receives
         server = ThreadingHTTPServer(("127.0.0.1", MCP_PORT), MCPHandler)
         _SERVER = server
         _log_info(f"Starting UnrealPyMCP server on port {MCP_PORT}...")
