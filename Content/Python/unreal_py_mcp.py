@@ -1140,6 +1140,14 @@ def get_health():
 
 # --- MCP HTTP Server Implementation ---
 
+def _to_json(payload):
+    """Convert to JSON, values JSON can't store (e.g. Unreal objects) become text."""
+    try:
+        return json.dumps(payload, default=str)
+    except Exception as e:  # e.g. a dict with Unreal objects as keys, or a list that contains itself
+        return json.dumps(_structured_error("SerializationError", f"Result can't be converted to JSON: {e}"))
+
+
 class MCPHandler(http.server.BaseHTTPRequestHandler):
     """Handles HTTP requests for the Model Context Protocol (MCP)."""
     
@@ -1319,7 +1327,7 @@ class MCPHandler(http.server.BaseHTTPRequestHandler):
         frame = []
         frame.append(f"id: {int(event_id)}")
         frame.append(f"event: {str(event)}")
-        frame.append(f"data: {json.dumps(payload)}")
+        frame.append(f"data: {_to_json(payload)}")
         frame.append("")
         data = ("\n".join(frame) + "\n").encode("utf-8", errors="ignore")
         self.wfile.write(data)
@@ -1327,10 +1335,11 @@ class MCPHandler(http.server.BaseHTTPRequestHandler):
 
     def _send_json(self, status_code, payload):
         """Send JSON response with explicit status code."""
+        body = _to_json(payload).encode('utf-8')
         self.send_response(int(status_code))
         self.send_header("Content-type", "application/json")
         self.end_headers()
-        self.wfile.write(json.dumps(payload).encode('utf-8'))
+        self.wfile.write(body)
 
     def _send_error_json(self, status_code, error_type, message, details=None):
         """Send stable error envelopes so clients can parse failures reliably."""
